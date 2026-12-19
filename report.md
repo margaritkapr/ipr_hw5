@@ -148,7 +148,7 @@ curl -s -X POST http://127.0.0.1:8000/mcp \
 
 ## 8. Контейнер на ВМ
 
-- Мои команды сборки и запуска:
+- Мои команды сборки и запуска: `scp -i ~/.ssh/yc_hw server.py tools.py schedule.json requirements.txt Dockerfile margo-81y4@153.51.180.142:~/mcp_server/starter/`
 - Вывод одного сеанса на ВМ: `docker ps`, список инструментов и вызов поиска с результатом:
 
 ## 10. Вопрос ассистенту
