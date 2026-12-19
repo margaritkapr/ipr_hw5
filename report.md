@@ -1,6 +1,6 @@
 # Отчет по ДЗ 5
 
-Я нарешала на **6**
+Я нарешала на **8**
 
 ## 4. Готовый инструмент на localhost
 
@@ -147,10 +147,102 @@ curl -s -X POST http://127.0.0.1:8000/mcp \
 ```
 
 ## 8. Контейнер на ВМ
+Код в Dockerfile:
+```
+FROM python:3.14-slim
+WORKDIR /app
 
-- Мои команды сборки и запуска: `scp -i ~/.ssh/yc_hw server.py tools.py schedule.json requirements.txt Dockerfile margo-81y4@153.51.180.142:~/mcp_server/starter/`
+# TODO: Установите зависимости из requirements.txt
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# TODO: Скопируйте файлы, нужные серверу во время работы, включая расписание
+COPY server.py tools.py schedule.json ./
+
+# TODO: Задайте команду запуска сервера так, чтобы он принимал соединения извне контейнера
+CMD ["python", "server.py", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+- Мои команды сборки и запуска:
+```
+scp -i ~/.ssh/yc_hw server.py tools.py schedule.json requirements.txt Dockerfile margo-81y4@153.51.180.142:~/mcp_server/starter/
+ssh -i ~/.ssh/yc_hw margo-81y4@153.51.180.142
+sudo docker build -t club-mcp .
+sudo docker run -d --name club-mcp -p 127.0.0.1:8000:8000 club-mcp
+```
 - Вывод одного сеанса на ВМ: `docker ps`, список инструментов и вызов поиска с результатом:
+после команды `sudo docker ps` вывод такой:
+```
+CONTAINER ID   IMAGE      COMMAND                  CREATED         STATUS         PORTS                      NAMES
+fcfd2a284769   club-mcp   "python server.py --…"   7 seconds ago   Up 6 seconds   127.0.0.1:8000->8000/tcp   club-mcp
+```
+после команды вызова списка инструментов `curl -si http://127.0.0.1:8000/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'`
+вывод такой:
+```
+HTTP/1.1 200 OK
+date: Sat, 19 Dec 2026 23:09:33 GMT
+server: uvicorn
+content-type: application/json
+content-length: 767
 
+{"jsonrpc":"2.0","id":2,"result":{"tools":[{"description":"Проверить связь с сервером","inputSchema":{"properties":{},"type":"object","title":"pingArguments"},"name":"ping","outputSchema":{"properties":{"result":{"title":"Result","type":"string"}},"required":["result"],"type":"object","title":"pingOutput"}},{"description":"Найти аудиторию клуба по точному идентификатору","inputSchema":{"properties":{"club_id":{"title":"Club Id","type":"string"}},"required":["club_id"],"type":"object","title":"lookup_club_roomArguments"},"name":"lookup_club_room","outputSchema":{"properties":{"result":{"title":"Result","type":"string"}},"required":["result"],"type":"object","title":"lookup_club_roomOutput"}}]}}
+```
+после команды вызова поиска на разных данных вывод такой:
+```
+curl -si http://127.0.0.1:8000/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"lookup_club_room","arguments":{"club_id":"orbit"}}}'
+HTTP/1.1 200 OK
+date: Sat, 19 Dec 2026 23:11:57 GMT
+server: uvicorn
+content-type: application/json
+content-length: 135
+
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"text":"Б-204","type":"text"}],"isError":false,"structuredContent":{"result":"Б-204"}}}
+```
+```
+curl -si http://127.0.0.1:8000/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"lookup_club_room","arguments":{"club_id":"prism"}}}'
+HTTP/1.1 200 OK
+date: Sat, 19 Dec 2026 23:13:13 GMT
+server: uvicorn
+content-type: application/json
+content-length: 135
+
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"text":"В-305","type":"text"}],"isError":false,"structuredContent":{"result":"В-305"}}}
+```
+```
+curl -si http://127.0.0.1:8000/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"lookup_club_room","arguments":{"club_id":"rook"}}}'
+HTTP/1.1 200 OK
+date: Sat, 19 Dec 2026 23:13:39 GMT
+server: uvicorn
+content-type: application/json
+content-length: 135
+
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"text":"А-112","type":"text"}],"isError":false,"structuredContent":{"result":"А-112"}}}
+```
+```
+curl -si http://127.0.0.1:8000/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"lookup_club_room","arguments":{"club_id":"anything"}}}'
+HTTP/1.1 200 OK
+date: Sat, 19 Dec 2026 23:14:26 GMT
+server: uvicorn
+content-type: application/json
+content-length: 175
+
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"text":"Клуб не найден","type":"text"}],"isError":false,"structuredContent":{"result":"Клуб не найден"}}}
+```
 ## 10. Вопрос ассистенту
 
 - Название клиента и способ подключения к серверу на ВМ (без секретов):
